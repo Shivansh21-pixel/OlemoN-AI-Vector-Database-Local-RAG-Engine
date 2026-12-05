@@ -576,20 +576,23 @@ class OllamaClient {
         return o;
     }
 
-    // Parse {"embedding":[...]} from Ollama /api/embeddings response
+    // Parse the first vector from Ollama's /api/embed response. Keep the
+    // legacy /api/embeddings shape as a fallback for older Ollama versions.
     std::vector<float> parseEmbedding(const std::string& body) {
-        size_t p = body.find("\"embedding\"");
+        size_t p = body.find("\"embeddings\"");
+        bool batched = p != std::string::npos;
+        if (!batched) p = body.find("\"embedding\"");
         if (p == std::string::npos) return {};
         p = body.find('[', p);
         if (p == std::string::npos) return {};
-        // Find matching ]  — embeddings can be large (768+ floats)
-        size_t e = p + 1, depth = 1;
-        while (e < body.size() && depth > 0) {
-            if (body[e] == '[') depth++;
-            else if (body[e] == ']') depth--;
-            e++;
+        // /api/embed returns a list of vectors: [[...]]. Select the first.
+        if (batched) {
+            p = body.find('[', p + 1);
+            if (p == std::string::npos) return {};
         }
-        return parseVec(body.substr(p + 1, e - p - 2));
+        size_t e = body.find(']', p + 1);
+        if (e == std::string::npos) return {};
+        return parseVec(body.substr(p + 1, e - p - 1));
     }
 
     // Parse {"response":"..."} from Ollama /api/generate response
@@ -616,8 +619,8 @@ public:
         httplib::Client cli(host, port);
         cli.set_connection_timeout(3, 0);
         cli.set_read_timeout(30, 0);
-        std::string body = "{\"model\":\"" + embedModel + "\",\"prompt\":\"" + esc(text) + "\"}";
-        auto res = cli.Post("/api/embeddings", body, "application/json");
+        std::string body = "{\"model\":\"" + embedModel + "\",\"input\":\"" + esc(text) + "\"}";
+        auto res = cli.Post("/api/embed", body, "application/json");
         if (!res || res->status != 200) return {};
         return parseEmbedding(res->body);
     }
@@ -917,9 +920,8 @@ int main() {
             auto emb = ollama.embed(chunks[i]);
             if (emb.empty()) {
                 res.set_content(
-                    "{\"error\":\"Ollama unavailable. "
-                    "Install from https://ollama.com then run: "
-                    "ollama pull nomic-embed-text && ollama pull llama3.2\"}",
+                    "{\"error\":\"Could not get an embedding from Ollama. "
+                    "Make sure Ollama is running and the nomic-embed-text model is available.\"}",
                     "application/json");
                 return;
             }
@@ -978,7 +980,7 @@ int main() {
 
         auto qEmb = ollama.embed(question);
         if (qEmb.empty()) {
-            res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json"); return;
+            res.set_content("{\"error\":\"Could not get an embedding from Ollama. Make sure Ollama is running and nomic-embed-text is available.\"}", "application/json"); return;
         }
 
         auto hits = docDB.search(qEmb, k);
@@ -1008,7 +1010,7 @@ int main() {
         // Step 1: embed the question
         auto qEmb = ollama.embed(question);
         if (qEmb.empty()) {
-            res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json"); return;
+            res.set_content("{\"error\":\"Could not get an embedding from Ollama. Make sure Ollama is running and nomic-embed-text is available.\"}", "application/json"); return;
         }
 
         // Step 2: retrieve top-k relevant chunks
@@ -1087,3 +1089,4 @@ int main() {
     svr.listen("0.0.0.0", 8080);
     return 0;
 }
+
