@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <title>VectorDB — HNSW + RAG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #080d18;
@@ -371,100 +374,262 @@ button:focus-visible,.tab:focus-visible,.algo-btn:focus-visible { outline:2px so
   .tab-content { padding:15px; gap:17px; }
 }
 </style>
+<style>
+/* Pasted UI visual language adapted to the live VectorDB controls */
+:root {
+  --bg:#F4F2EC; --surface:#FBFAF6; --surface-2:#F0EDE5; --ink:#17160F; --ink-2:#4A473E; --muted:#858173;
+  --line:#E3DFD3; --line-2:#D3CEBF; --accent:#17160F; --accent-ink:#FBFAF6; --query:#D9480F;
+  --c-cs:#2F4B7C; --c-math:#7A4E8C; --c-food:#B7791F; --c-sports:#3D7A5A; --c-docs:#8A8578;
+  --pos:#2F4B7C; --neg:#B5532A; --serif:'Instrument Serif',Georgia,serif; --sans:'Inter Tight','Segoe UI',sans-serif; --mono:'IBM Plex Mono',Consolas,monospace;
+  --cs:#2F4B7C; --math:#7A4E8C; --food:#B7791F; --sports:#3D7A5A; --doc:#8A8578; --green:#2F7A54; --red:#B5532A;
+}
+[data-theme="dark"] {
+  --bg:#0E0E0C; --surface:#151512; --surface-2:#1C1C18; --ink:#EEEBE2; --ink-2:#B9B5A8; --muted:#8D897D;
+  --line:#292820; --line-2:#3A382F; --accent:#EEEBE2; --accent-ink:#0E0E0C; --query:#FF7A3D;
+  --c-cs:#7FA0D8; --c-math:#B88FCB; --c-food:#E0A94A; --c-sports:#6FBF97; --c-docs:#B8B2A3;
+  --pos:#7FA0D8; --neg:#E58A5C; --cs:#7FA0D8; --math:#B88FCB; --food:#E0A94A; --sports:#6FBF97; --doc:#B8B2A3;
+  --green:#6FBF97; --red:#E58A5C;
+}
+* { scrollbar-width:thin; scrollbar-color:var(--line-2) transparent; }
+html,body { height:100%; }
+body { height:100vh; min-height:620px; overflow:hidden; background:var(--bg); color:var(--ink); font:14px/1.5 var(--sans); -webkit-font-smoothing:antialiased; transition:background .25s,color .25s; }
+button,input,select,textarea { font:inherit; color:inherit; }
+header { height:64px; flex:0 0 64px; display:flex; justify-content:space-between; padding:0 28px; background:var(--bg); border-bottom:1px solid var(--line); backdrop-filter:none; }
+.brand { display:flex; align-items:baseline; gap:14px; min-width:0; }
+.brand h1 { color:var(--ink); background:none; -webkit-text-fill-color:initial; font:400 30px/1 var(--serif); letter-spacing:-.01em; }
+.brand h1 i { color:var(--query); font-style:italic; }
+.brand span { color:var(--muted); font-size:12px; letter-spacing:.02em; }
+.hdr-right { display:flex; align-items:center; gap:18px; font-size:12px; color:var(--ink-2); }
+.status { display:flex; align-items:center; gap:8px; }
+.status .mono { font-size:11px; color:var(--ink-2); }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--muted); }
+.dot.ok { background:#3D9A6B; box-shadow:0 0 0 3px rgba(61,154,107,.18); }
+.dot.off { background:var(--neg); }
+.mono { font:11px var(--mono); color:var(--muted); }
+.icon-btn { width:32px; height:32px; min-height:0; padding:0; border:1px solid var(--line-2); background:transparent; border-radius:50%; display:grid; place-items:center; font-size:16px; }
+.icon-btn:hover { background:var(--surface-2); transform:none; }
+.app { display:grid; grid-template-columns:292px minmax(0,1fr) 388px; height:calc(100vh - 64px); min-height:0; overflow:hidden; }
+.col { min-width:0; overflow-y:auto; padding:28px 24px 40px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent; }
+.col.left { border-right:1px solid var(--line); }
+.col.right { border-left:1px solid var(--line); padding:0 24px 30px; }
+.eyebrow { color:var(--muted); font:10px var(--mono); letter-spacing:.14em; text-transform:uppercase; margin:0; }
+h2 { font:400 28px/1.1 var(--serif); letter-spacing:-.01em; margin:6px 0 4px; }
+.sub { color:var(--muted); font-size:13px; }
+.group { padding:22px 0; border-top:1px solid var(--line); }
+.group:first-of-type { border-top:0; margin-top:14px; padding-top:8px; }
+.label { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; color:var(--ink-2); font-size:12px; font-weight:500; }
+.field { width:100%; border:1px solid var(--line-2); background:var(--surface); border-radius:10px; padding:11px 14px; outline:none; transition:border-color .18s,box-shadow .18s,background .18s; }
+.field::placeholder { color:var(--muted); }
+.field:focus { border-color:var(--ink-2); box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 8%,transparent); }
+textarea.field { resize:vertical; min-height:84px; line-height:1.5; }
+select.field { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23858173' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:34px; }
+.hint { color:var(--muted); font-size:12px; margin:8px 0 12px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.chip { width:auto; min-height:0; padding:4px 10px; border:1px solid var(--line-2); border-radius:99px; background:transparent; color:var(--ink-2); font-size:11px; font-weight:400; }
+.chip:hover { border-color:var(--ink); color:var(--ink); transform:none; }
+.btn { display:flex; justify-content:center; align-items:center; gap:8px; width:100%; padding:11px 16px; min-height:42px; border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:var(--accent-ink); font-weight:500; font-size:13px; }
+.btn:hover { opacity:.88; transform:none; }
+.btn.ghost { color:var(--ink); background:transparent; border-color:var(--line-2); }
+.btn.ghost:hover { background:var(--surface-2); opacity:1; }
+.btn:disabled { opacity:.55; cursor:wait; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; padding:3px; border-radius:10px; background:var(--surface-2); }
+.algo-btn { min-height:0; padding:7px 3px; border:0; border-radius:8px; background:transparent; color:var(--ink-2); font:12px var(--sans); letter-spacing:0; }
+.algo-btn:hover { color:var(--ink); background:color-mix(in srgb,var(--surface) 60%,transparent); transform:none; }
+.algo-btn.on { color:var(--ink); background:var(--surface); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line); }
+.legend { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+.leg-row { display:flex; align-items:center; gap:8px; color:var(--ink-2); font-size:11px; }
+.leg-row i { width:9px; height:9px; border-radius:50%; flex:none; }
+input[type=range] { appearance:none; width:100%; height:2px; margin:10px 0 4px; background:var(--line-2); border-radius:2px; }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:50%; background:var(--ink); border:3px solid var(--bg); box-shadow:0 0 0 1px var(--ink); cursor:pointer; }
+input[type=range]::-moz-range-thumb { width:12px; height:12px; border-radius:50%; background:var(--ink); border:3px solid var(--bg); }
+.col.mid { display:flex; flex-direction:column; min-width:0; padding:28px 32px; overflow:hidden; }
+.map-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px; }
+.map-head h2 { margin:6px 0 4px; }
+.map-wrap { flex:1; min-height:320px; position:relative; border:1px solid var(--line); border-radius:18px; background:var(--surface); overflow:hidden; }
+#scatter { position:absolute; inset:0; display:block; width:100%; height:100%; }
+.tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--bg); font-size:12px; padding:6px 10px; border-radius:8px; opacity:0; white-space:nowrap; z-index:3; box-shadow:0 5px 18px rgba(0,0,0,.12); }
+#tip { display:block; }
+.tip small { display:block; font:10px var(--mono); opacity:.65; }
+.map-foot { display:flex; align-items:center; gap:18px; margin-top:14px; color:var(--muted); font-size:11px; }
+.map-foot span { display:flex; align-items:center; gap:7px; }
+.query-key { width:9px; height:9px; background:var(--query); transform:rotate(45deg); }
+.match-key { width:9px; height:9px; border:1px solid var(--ink); border-radius:50%; }
+.tabs { display:flex; gap:22px; position:sticky; top:0; z-index:2; padding-top:26px; border-bottom:1px solid var(--line); background:var(--bg); }
+.tabs .tab { width:auto; min-height:0; flex:0 0 auto; padding:0 0 13px; margin:0 0 -1px; border:0; border-bottom:1.5px solid transparent; border-radius:0; background:none; color:var(--muted); font-size:13px; font-weight:500; }
+.tabs .tab:hover { color:var(--ink); background:none; transform:none; }
+.tabs .tab.on { color:var(--ink); border-bottom-color:var(--ink); background:none; }
+.tab-content { display:none; padding:24px 0 0; overflow:visible; }
+.tab-content.on { display:block; }
+.sect { margin-bottom:30px; }
+.sect-t { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+.sect-t h3 { color:var(--ink-2); font-size:12px; font-weight:500; }
+.big { font:400 54px/1 var(--serif); letter-spacing:-.02em; }
+.empty { color:var(--muted); font-size:13px; padding:6px 0; }
+.lat-sub { color:var(--muted); font-size:12px; }
+.results,.doc-list,.chat-history { display:flex; flex-direction:column; gap:0; }
+.rcard { display:grid; grid-template-columns:24px 1fr auto; gap:2px 12px; align-items:center; padding:12px 0; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; animation:fadeUp .3s both; }
+.rrank { grid-row:1/3; color:var(--muted); font:11px var(--mono); margin:0; }
+.rmeta { color:var(--ink); font-size:13px; font-weight:500; line-height:1.4; margin:0; }
+.rfoot { grid-column:2/4; display:flex; align-items:center; gap:10px; margin-top:5px; }
+.rcat { padding:0; border:0 !important; border-radius:0; background:transparent !important; font-size:10px; }
+.rdist { color:var(--muted); font:11px var(--mono); }
+.del { width:auto; min-height:24px; padding:2px 7px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--muted); font-size:11px; }
+.del:hover { background:var(--surface-2); color:var(--neg); transform:none; }
+.bench { display:flex; flex-direction:column; gap:4px; }
+.brow { display:flex; flex-direction:column; gap:6px; padding:8px 0; }
+.blabel { display:flex; justify-content:space-between; font-size:12px; }
+.btrack,.ltrack { height:5px; overflow:hidden; border-radius:6px; background:var(--surface-2); }
+.bfill,.lfill { height:100%; border-radius:6px; transition:width .5s ease; }
+.layers { display:flex; flex-direction:column; gap:9px; }
+.lrow { display:flex; align-items:center; gap:10px; font:10px var(--mono); }
+.lnum { width:22px; color:var(--ink-2); text-align:left; }
+.ltrack { flex:1; }
+.lfill { background:var(--ink); }
+.lcount { width:82px; color:var(--muted); text-align:right; }
+#vecCvs { display:block; width:100%; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.ollama-status { padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink-2); font:11px/1.7 var(--mono); }
+.ollama-status.ok { border-color:color-mix(in srgb,var(--green) 35%,var(--line)); }
+.ollama-status.err { border-color:color-mix(in srgb,var(--neg) 45%,var(--line)); }
+.dcard { display:grid; grid-template-columns:1fr auto; gap:6px 12px; padding:12px 0; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; }
+.dcard-title { color:var(--ink); font-size:13px; font-weight:500; margin:0; }
+.dcard-preview { grid-column:1/2; color:var(--muted); font-size:11px; line-height:1.5; margin:0; }
+.dcard-foot { grid-column:1/2; color:var(--muted); }
+.dcard-words { font:10px var(--mono); }
+.del { grid-column:2; grid-row:1/4; align-self:start; }
+.chat-history { gap:12px; }
+.chat-q,.chat-a { padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); font-size:12px; line-height:1.65; }
+.chat-q { margin-left:22px; background:var(--surface-2); border-color:var(--line); }
+.chat-a-label { color:var(--green); font:10px var(--mono); letter-spacing:.05em; margin-bottom:7px; }
+.chat-a-text { color:var(--ink); font-size:12px; line-height:1.7; }
+.chat-ctx { border-top:1px solid var(--line); margin-top:12px; padding-top:10px; }
+.chat-ctx-label { color:var(--muted); font:10px var(--mono); margin-bottom:7px; }
+.ctx-chip { padding:4px 9px; border:1px solid var(--line-2); border-radius:99px; background:transparent; color:var(--ink-2); font-size:10px; }
+.ctx-chip:hover { background:var(--surface-2); }
+.ctx-expand { color:var(--ink-2); background:var(--surface-2); border-radius:9px; padding:10px; font-size:11px; line-height:1.6; }
+.service-error { border:1px solid color-mix(in srgb,var(--neg) 45%,var(--line)); border-radius:12px; background:color-mix(in srgb,var(--neg) 7%,var(--surface)); color:var(--ink); padding:13px; font-size:11px; line-height:1.65; }
+.service-error strong { color:var(--neg); display:block; margin-bottom:5px; }
+.service-error code { color:var(--ink-2); }
+.thinking { color:var(--muted); font-size:12px; }
+.spinner { border-color:var(--line-2); border-top-color:var(--query); }
+@media(max-width:1180px) { .app { grid-template-columns:260px minmax(0,1fr) 350px; } .col { padding-left:18px; padding-right:18px; } }
+@media(max-width:980px) {
+  body { height:auto; min-height:100vh; overflow:auto; }
+  .app { display:flex; flex-direction:column; height:auto; min-height:calc(100vh - 64px); overflow:visible; }
+  .col { overflow:visible; padding:20px; }
+  .col.left { border-right:0; border-bottom:1px solid var(--line); }
+  .col.mid { min-height:620px; }
+  .col.right { border-left:0; border-top:1px solid var(--line); padding:0 20px 24px; }
+  .map-wrap { min-height:440px; }
+}
+@media(max-width:600px) {
+  header { height:auto; min-height:62px; flex-wrap:wrap; padding:12px 16px; gap:10px; }
+  .brand { gap:8px; }
+  .brand h1 { font-size:27px; }
+  .brand span { font-size:10px; }
+  .hdr-right { width:100%; justify-content:space-between; gap:8px; }
+  .col.left { padding:22px 17px; }
+  .col.mid { min-height:500px; padding:22px 17px; }
+  .map-wrap { min-height:340px; }
+  .map-foot { flex-wrap:wrap; gap:10px 14px; }
+  .map-foot span:last-child { flex-basis:100%; }
+  .col.right { padding:0 17px 22px; }
+  .tabs { gap:18px; padding-top:18px; }
+}
+</style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <div class="brand-mark">O</div>
-    <div class="brand-copy"><h1>OlemoN</h1><p>Local vector search studio</p></div>
-  </div>
-  <div class="algorithm-strip">
-    <span class="badge hl">HNSW</span>
-    <span class="badge">KD-Tree</span>
-    <span class="badge">Brute Force</span>
-  </div>
-  <div class="header-meta">
-    <span class="badge" id="ollamaBadge">OLLAMA…</span>
-    <span id="statsLabel">loading…</span>
+  <div class="brand"><h1>Olemo<i>N</i></h1><span>Local vector search studio</span></div>
+  <div class="hdr-right">
+    <div class="status"><i class="dot" id="ollamaDot"></i><span class="mono" id="ollamaBadge">Checking Ollama…</span></div>
+    <span class="mono" id="statsLabel">Loading vectors…</span>
+    <button class="icon-btn" id="themeToggle" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
   </div>
 </header>
 
-<div class="layout">
+<div class="app">
 
   <!-- ══ LEFT PANEL ══ -->
-  <div class="left-panel">
-    <div class="sidebar-intro">
-      <p class="eyebrow">WORKSPACE</p>
-      <h2>Search controls</h2>
-      <p>Explore the demo vector collection.</p>
-    </div>
-    <div>
-      <div class="sec">Search a concept</div>
+  <aside class="col left">
+    <div class="eyebrow">Workspace</div>
+    <h2>Search</h2>
+    <p class="sub">Explore the demo vector collection.</p>
+    <div class="group">
+      <div class="label">Concept</div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <input type="text" id="qInput" placeholder="binary tree, sushi, basketball…" />
-        <div class="field-help">Try a topic from CS, math, food, or sports.</div>
-        <button class="btn-p" onclick="runSearch()">Search vectors <span aria-hidden="true">→</span></button>
+        <input type="text" class="field" id="qInput" placeholder="binary tree, sushi, cricket…" autocomplete="off" />
+        <div class="hint">Try a topic from CS, math, food, or sports.</div>
+        <div class="chips" id="queryChips">
+          <button type="button" class="chip" data-query="binary tree">Binary tree</button>
+          <button type="button" class="chip" data-query="sushi">Sushi</button>
+          <button type="button" class="chip" data-query="basketball">Basketball</button>
+        </div>
+        <button class="btn" onclick="runSearch()">Search vectors <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <div>
-      <div class="sec">Algorithm</div>
-      <div class="algo-row">
-        <div class="algo-btn on" data-algo="hnsw"      onclick="setAlgo(this)">HNSW</div>
-        <div class="algo-btn"   data-algo="kdtree"     onclick="setAlgo(this)">KD-TREE</div>
-        <div class="algo-btn"   data-algo="bruteforce" onclick="setAlgo(this)">BRUTE</div>
+    <div class="group">
+      <div class="label">Algorithm</div>
+      <div class="seg algo-row" id="algoControls">
+        <button type="button" class="algo-btn on" data-algo="hnsw" onclick="setAlgo(this)">HNSW</button>
+        <button type="button" class="algo-btn" data-algo="kdtree" onclick="setAlgo(this)">KD-Tree</button>
+        <button type="button" class="algo-btn" data-algo="bruteforce" onclick="setAlgo(this)">Brute</button>
       </div>
     </div>
-    <div>
-        <div class="sec">Distance metric</div>
-      <select id="metric">
+    <div class="group">
+      <div class="label">Distance metric</div>
+      <select class="field" id="metric">
         <option value="cosine">Cosine Similarity</option>
         <option value="euclidean">Euclidean Distance</option>
         <option value="manhattan">Manhattan Distance</option>
       </select>
     </div>
-    <div>
-      <div class="sec">Top-K: <span id="kLabel">5</span></div>
+    <div class="group">
+      <div class="label">Top-K <span class="mono" id="kLabel">5</span></div>
       <input type="range" id="kSlider" min="1" max="10" value="5"
              oninput="document.getElementById('kLabel').textContent=this.value">
     </div>
-    <div>
-        <div class="sec">Map categories</div>
+    <div class="group">
+      <div class="label">Categories</div>
       <div class="legend">
-        <div class="leg-row"><div class="dot" style="background:var(--cs);box-shadow:0 0 5px var(--cs)"></div>CS / Algorithms</div>
-        <div class="leg-row"><div class="dot" style="background:var(--math);box-shadow:0 0 5px var(--math)"></div>Mathematics</div>
-        <div class="leg-row"><div class="dot" style="background:var(--food);box-shadow:0 0 5px var(--food)"></div>Food &amp; Cooking</div>
-        <div class="leg-row"><div class="dot" style="background:var(--sports);box-shadow:0 0 5px var(--sports)"></div>Sports &amp; Games</div>
-        <div class="leg-row"><div class="dot" style="background:var(--green);box-shadow:0 0 5px var(--green)"></div>Documents (RAG)</div>
+        <div class="leg-row"><i style="background:var(--c-cs)"></i>CS / Algorithms</div>
+        <div class="leg-row"><i style="background:var(--c-math)"></i>Mathematics</div>
+        <div class="leg-row"><i style="background:var(--c-food)"></i>Food &amp; Cooking</div>
+        <div class="leg-row"><i style="background:var(--c-sports)"></i>Sports &amp; Games</div>
+        <div class="leg-row"><i style="background:var(--c-docs)"></i>Documents (RAG)</div>
       </div>
     </div>
-    <div>
-        <div class="sec">Add a demo vector</div>
+    <div class="group">
+      <div class="label">Add a vector</div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <input type="text" id="addMeta" placeholder="Description…" />
-        <select id="addCat">
+        <input type="text" class="field" id="addMeta" placeholder="Concept name" />
+        <select class="field" id="addCat">
           <option value="cs">CS / Algorithms</option>
           <option value="math">Mathematics</option>
           <option value="food">Food &amp; Cooking</option>
           <option value="sports">Sports &amp; Games</option>
         </select>
-        <button class="btn-s" onclick="addVector()">+ INSERT</button>
+        <button class="btn ghost" onclick="addVector()">Insert vector</button>
       </div>
     </div>
-    <div>
-      <div class="sec">Benchmark</div>
-      <button class="btn-s" onclick="runBenchmark()">▶ COMPARE ALL ALGOS</button>
+    <div class="group">
+      <div class="label">Benchmark</div>
+      <button class="btn ghost" onclick="runBenchmark()">Compare all algorithms</button>
     </div>
-  </div>
+  </aside>
 
   <!-- ══ CENTER: SCATTER PLOT ══ -->
-  <div class="center-panel">
-    <div class="canvas-info"><p class="eyebrow">LIVE VISUALIZATION</p><h2>Semantic map</h2><p>Nearby concepts form clusters in vector space.</p></div>
-    <canvas id="scatter"></canvas>
-  </div>
+  <main class="col mid">
+    <div class="map-head">
+      <div><div class="eyebrow">Live visualization</div><h2>Semantic map</h2><p class="sub">Nearby concepts cluster together in vector space.</p></div>
+      <span class="mono" id="mapMeta">16D demo space</span>
+    </div>
+    <div class="map-wrap" id="mapWrap"><canvas id="scatter"></canvas><div class="tip" id="tip"></div></div>
+    <div class="map-foot"><span><i class="query-key"></i>Query</span><span><i class="match-key"></i>Match</span><span>Hover over a point to inspect it.</span></div>
+  </main>
 
   <!-- ══ RIGHT PANEL: TABS ══ -->
-  <div class="right-panel">
+  <aside class="col right">
     <div class="tabs">
       <button type="button" class="tab on" onclick="switchTab('search')">Search</button>
       <button type="button" class="tab" onclick="switchTab('docs')">Documents</button>
@@ -473,27 +638,27 @@ button:focus-visible,.tab:focus-visible,.algo-btn:focus-visible { outline:2px so
 
     <!-- TAB: SEARCH -->
     <div class="tab-content on" id="tab-search">
-      <div>
-        <div class="sec">Search Latency</div>
-        <div class="lat-big" id="latBig">—</div>
-        <div class="lat-sub" id="latSub">No query yet</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Search latency</h3><span class="mono" id="algoTag">HNSW</span></div>
+        <div class="big" id="latBig">—</div>
+        <div class="sub" id="latSub" style="margin-top:8px">No query yet</div>
       </div>
-      <div>
-        <div class="sec">Top Matches</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Top matches</h3></div>
         <div class="results" id="results">
-          <div style="color:var(--muted);font-size:11px">Run a search to see results…</div>
+          <div class="empty">Run a search to see results.</div>
         </div>
       </div>
-      <div>
-        <div class="sec">Query Embedding (16D)</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Query embedding</h3><span class="mono">16D</span></div>
         <canvas id="vecCvs" height="76"></canvas>
       </div>
-      <div id="benchSec" style="display:none">
-        <div class="sec">Algorithm Comparison</div>
+      <div class="sect" id="benchSec" style="display:none">
+        <div class="sect-t"><h3>Algorithm comparison</h3><span class="mono">live timings</span></div>
         <div class="bench" id="benchBars"></div>
       </div>
-      <div>
-        <div class="sec">HNSW Graph Layers</div>
+      <div class="sect">
+        <div class="sect-t"><h3>HNSW graph layers</h3></div>
         <div class="layers" id="layers">
           <div style="color:var(--muted);font-size:11px">Loading…</div>
         </div>
@@ -502,21 +667,22 @@ button:focus-visible,.tab:focus-visible,.algo-btn:focus-visible { outline:2px so
 
     <!-- TAB: DOCUMENTS -->
     <div class="tab-content" id="tab-docs">
-      <div>
-        <div class="sec">Ollama Status</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Local AI status</h3></div>
         <div class="ollama-status" id="ollamaStatus">Checking…</div>
       </div>
-      <div>
-        <div class="sec">Insert Document</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Insert document</h3></div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <input type="text" id="docTitle" placeholder="Document title / topic…" />
-          <textarea id="docText" placeholder="Paste your notes, textbook excerpt, lecture content…&#10;&#10;Long text is automatically split into overlapping chunks and each chunk gets its own real embedding via Ollama's nomic-embed-text model."></textarea>
-          <button class="btn-g" id="insertDocBtn" onclick="insertDocument()">⚡ EMBED &amp; INSERT</button>
+          <input type="text" class="field" id="docTitle" placeholder="Document title" />
+          <textarea class="field" id="docText" placeholder="Paste notes, textbook excerpts, or lecture content…"></textarea>
+          <div class="hint">Long documents are split into overlapping chunks and embedded locally.</div>
+          <button class="btn" id="insertDocBtn" onclick="insertDocument()">Embed &amp; insert</button>
           <div id="insertStatus" style="font-size:11px;color:var(--muted)"></div>
         </div>
       </div>
-      <div>
-        <div class="sec">Stored Documents (<span id="docCountLabel">0</span>)</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Stored documents</h3><span class="mono" id="docCountLabel">0</span></div>
         <div class="doc-list" id="docList">
           <div style="color:var(--muted);font-size:11px">No documents yet. Insert some above.</div>
         </div>
@@ -525,33 +691,31 @@ button:focus-visible,.tab:focus-visible,.algo-btn:focus-visible { outline:2px so
 
     <!-- TAB: ASK AI (RAG) -->
     <div class="tab-content" id="tab-rag">
-      <div>
-        <div class="sec">Ask a Question</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Ask a question</h3></div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <textarea id="ragQuestion" rows="3" placeholder="What is dynamic programming?&#10;Explain the main idea of HNSW.&#10;How does the recipe differ from…"></textarea>
+          <textarea class="field" id="ragQuestion" rows="3" placeholder="Ask about your inserted documents…"></textarea>
           <div style="display:flex;gap:6px">
-            <select id="ragK" style="width:auto;flex-shrink:0">
+            <select class="field" id="ragK" style="width:auto;flex:0 0 112px">
               <option value="2">Top 2</option>
               <option value="3" selected>Top 3</option>
               <option value="5">Top 5</option>
             </select>
-            <button class="btn-g" id="askBtn" onclick="askAI()" style="flex:1">🤖 ASK AI</button>
+            <button class="btn" id="askBtn" onclick="askAI()" style="flex:1">Ask AI</button>
           </div>
-          <div style="font-size:10px;color:var(--muted)">Uses your inserted documents as context. Answers come from the local LLM.</div>
+          <div class="hint">Answers use your documents as context via the local LLM.</div>
         </div>
       </div>
-      <div>
-        <div class="sec">Conversation</div>
+      <div class="sect">
+        <div class="sect-t"><h3>Conversation</h3></div>
         <div class="chat-history" id="chatHistory">
-          <div style="color:var(--muted);font-size:11px">Ask a question about your inserted documents…</div>
+          <div class="empty">Nothing here yet. Ask a question to begin.</div>
         </div>
       </div>
     </div>
 
-  </div><!-- end right-panel -->
-</div><!-- end layout -->
-
-<div id="tip"></div>
+  </aside>
+</div>
 
 <script>
 // ════════════════════════════════════════════════════════════
@@ -559,15 +723,29 @@ button:focus-visible,.tab:focus-visible,.algo-btn:focus-visible { outline:2px so
 // ════════════════════════════════════════════════════════════
 const API  = 'http://localhost:8080';
 const DIMS = 16;
-const COL  = { cs:'#00d9ff', math:'#b388ff', food:'#ffb74d', sports:'#69f0ae', doc:'#a6e3a1', default:'#90a4ae' };
-const DIM_COL = ['#00d9ff','#00d9ff','#00d9ff','#00d9ff','#b388ff','#b388ff','#b388ff','#b388ff',
-                 '#ffb74d','#ffb74d','#ffb74d','#ffb74d','#69f0ae','#69f0ae','#69f0ae','#69f0ae'];
+const COL  = { cs:'#2F4B7C', math:'#7A4E8C', food:'#B7791F', sports:'#3D7A5A', doc:'#8A8578', default:'#858173' };
+const DIM_COL = [...Array(4).fill(COL.cs), ...Array(4).fill(COL.math),
+                 ...Array(4).fill(COL.food), ...Array(4).fill(COL.sports)];
 
 // ════════════════════════════════════════════════════════════
 //  STATE
 // ════════════════════════════════════════════════════════════
 let allItems = [], pcaPoints = [], hitIds = new Set(), queryPt = null;
 let hoverItem = null, pulse = 0, selAlgo = 'hnsw', searchResults = [], backendStatus = 'checking';
+
+const themeToggle=document.getElementById('themeToggle');
+const savedTheme=localStorage.getItem('olemon-theme');
+if(savedTheme==='dark'||savedTheme==='light') document.documentElement.dataset.theme=savedTheme;
+function updateThemeButton(){ if(themeToggle) themeToggle.textContent=document.documentElement.dataset.theme==='dark'?'☼':'◐'; }
+updateThemeButton();
+themeToggle?.addEventListener('click',()=>{
+  document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  localStorage.setItem('olemon-theme',document.documentElement.dataset.theme); updateThemeButton();
+});
+document.getElementById('queryChips')?.addEventListener('click',e=>{
+  const chip=e.target.closest('[data-query]'); if(!chip)return;
+  document.getElementById('qInput').value=chip.dataset.query; runSearch();
+});
 
 // ════════════════════════════════════════════════════════════
 //  TABS
@@ -657,15 +835,20 @@ function w2c(wx,wy) {
 }
 
 function drawFrame() {
+  const styles=getComputedStyle(document.documentElement);
+  const surface=styles.getPropertyValue('--surface').trim();
+  const grid=styles.getPropertyValue('--line').trim();
+  const muted=styles.getPropertyValue('--muted').trim();
+  const queryColor=styles.getPropertyValue('--query').trim();
   ctx.clearRect(0,0,sc.width,sc.height);
-  ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,sc.width,sc.height);
-  ctx.strokeStyle='#182438'; ctx.lineWidth=1;
+  ctx.fillStyle=surface; ctx.fillRect(0,0,sc.width,sc.height);
+  ctx.strokeStyle=grid; ctx.lineWidth=1;
   for (let i=0;i<=8;i++) {
     const tx=70+(i/8)*(sc.width-140),ty=70+(i/8)*(sc.height-140);
     ctx.beginPath();ctx.moveTo(tx,70);ctx.lineTo(tx,sc.height-70);ctx.stroke();
     ctx.beginPath();ctx.moveTo(70,ty);ctx.lineTo(sc.width-70,ty);ctx.stroke();
   }
-  ctx.fillStyle='#64748b'; ctx.font='11px Segoe UI,sans-serif';
+  ctx.fillStyle=muted; ctx.font='11px Segoe UI,sans-serif';
   ctx.fillText('PC₁ →',sc.width/2-40,sc.height-18);
   ctx.save();ctx.translate(18,sc.height/2+50);ctx.rotate(-Math.PI/2);ctx.fillText('PC₂ →',0,0);ctx.restore();
 
@@ -674,7 +857,7 @@ function drawFrame() {
     for (const pt of pcaPoints) {
       if (!hitIds.has(pt.item.id)) continue;
       const [px,py]=w2c(pt.x,pt.y);
-      ctx.strokeStyle='rgba(108,99,255,0.18)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+      ctx.strokeStyle=queryColor+'55'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
       ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(px,py);ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -699,23 +882,23 @@ function drawFrame() {
   if (queryPt) {
     const [qx,qy]=w2c(queryPt.x,queryPt.y);
     ctx.save();ctx.translate(qx,qy);
-    ctx.shadowColor='#fff';ctx.shadowBlur=18;
+    ctx.shadowColor=queryColor;ctx.shadowBlur=18;
     ctx.beginPath();
     for (let i=0;i<10;i++){const a=(i*Math.PI/5)-Math.PI/2,rr=i%2===0?13:5;if(i===0)ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);else ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}
-    ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+    ctx.closePath();ctx.fillStyle=queryColor;ctx.fill();
     ctx.shadowBlur=0;ctx.restore();
-    ctx.fillStyle='#aaaacc';ctx.font='10px Fira Code,monospace';ctx.fillText('query',qx+16,qy+4);
+    ctx.fillStyle=muted;ctx.font='10px Fira Code,monospace';ctx.fillText('query',qx+16,qy+4);
   }
   if (!pcaPoints.length) {
-    ctx.fillStyle='#94a3b8';ctx.font='13px Segoe UI,sans-serif';ctx.textAlign='center';
+    ctx.fillStyle=muted;ctx.font='13px Segoe UI,sans-serif';ctx.textAlign='center';
     ctx.textAlign='center';
     if (backendStatus==='offline') {
-      ctx.fillStyle='#fca5a5';ctx.font='14px Fira Code,monospace';
+      ctx.fillStyle=styles.getPropertyValue('--neg').trim();ctx.font='14px Fira Code,monospace';
       ctx.fillText('VectorDB server is offline',sc.width/2,sc.height/2-12);
-      ctx.fillStyle='#94a3b8';ctx.font='11px Fira Code,monospace';
+      ctx.fillStyle=muted;ctx.font='11px Fira Code,monospace';
       ctx.fillText('Start .\\db.exe, then refresh this page',sc.width/2,sc.height/2+14);
     } else {
-      ctx.fillStyle='#94a3b8';ctx.font='13px Fira Code,monospace';
+      ctx.fillStyle=muted;ctx.font='13px Fira Code,monospace';
       ctx.fillText('Connecting to VectorDB…',sc.width/2,sc.height/2);
     }
     ctx.textAlign='left';
@@ -734,11 +917,12 @@ sc.addEventListener('mousemove', e => {
   const tip=document.getElementById('tip');
   if (hoverItem) {
     const col=COL[hoverItem.category]||COL.default;
-    tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-8)+'px';
+    const mapRect=document.getElementById('mapWrap').getBoundingClientRect();
+    tip.style.opacity='1';tip.style.left=(e.clientX-mapRect.left+14)+'px';tip.style.top=(e.clientY-mapRect.top-8)+'px';
     tip.innerHTML=`<span style="color:${col}">[${hoverItem.category}]</span><br>${hoverItem.metadata}`;
-  } else tip.style.display='none';
+  } else tip.style.opacity='0';
 });
-sc.addEventListener('mouseleave',()=>{hoverItem=null;document.getElementById('tip').style.display='none';});
+sc.addEventListener('mouseleave',()=>{hoverItem=null;document.getElementById('tip').style.opacity='0';});
 
 // ════════════════════════════════════════════════════════════
 //  LOAD DEMO ITEMS
@@ -817,7 +1001,7 @@ function renderResults(results) {
 function drawVecChart(emb) {
   const vc=document.getElementById('vecCvs'),W=vc.parentElement.clientWidth;
   vc.width=W;const vx=vc.getContext('2d');
-  vx.clearRect(0,0,W,76);vx.fillStyle='#0a1423';vx.fillRect(0,0,W,76);
+  vx.clearRect(0,0,W,76);vx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();vx.fillRect(0,0,W,76);
   const bw=(W-4)/DIMS;
   for (let i=0;i<DIMS;i++){
     const h=emb[i]*58,x=2+i*bw,col=DIM_COL[i];
@@ -885,10 +1069,10 @@ async function deleteItem(id) {
 async function checkOllamaStatus() {
   try {
     const r=await fetch(API+'/status'), d=await r.json();
-    const badge=document.getElementById('ollamaBadge');
+    const badge=document.getElementById('ollamaBadge'), dot=document.getElementById('ollamaDot');
     const box=document.getElementById('ollamaStatus');
     if (d.ollamaAvailable) {
-      badge.className='badge ok'; badge.textContent='OLLAMA ✓';
+      badge.textContent='Ollama online'; dot.className='dot ok';
       box.className='ollama-status ok';
       box.innerHTML=`<span style="color:var(--green)">● Online</span><br>`+
         `Embed: <span style="color:var(--accent)">${d.embedModel}</span><br>`+
@@ -896,7 +1080,7 @@ async function checkOllamaStatus() {
         `Dims: <span style="color:var(--muted)">${d.docDims||'(first insert sets this)'}</span><br>`+
         `Documents: <span style="color:var(--text)">${d.docCount}</span>`;
     } else {
-      badge.className='badge err'; badge.textContent='OLLAMA ✗';
+      badge.textContent='Ollama offline'; dot.className='dot off';
       box.className='ollama-status err';
       box.innerHTML=`<span style="color:var(--red)">● Offline</span><br><br>`+
         `To enable RAG features:<br>`+
@@ -905,9 +1089,9 @@ async function checkOllamaStatus() {
         `3. ollama pull llama3.2</span>`;
     }
   } catch(_) {
-    const badge=document.getElementById('ollamaBadge');
+    const badge=document.getElementById('ollamaBadge'), dot=document.getElementById('ollamaDot');
     const box=document.getElementById('ollamaStatus');
-    badge.className='badge err'; badge.textContent='BACKEND ✗';
+    badge.textContent='Backend offline'; dot.className='dot off';
     box.className='ollama-status err';
     box.innerHTML='<span style="color:var(--red)">● VectorDB backend is not reachable.</span><br>Start <code>db.exe</code> from the project folder, then refresh this page.';
   }
